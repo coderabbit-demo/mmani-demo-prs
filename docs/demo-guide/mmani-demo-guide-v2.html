@@ -110,7 +110,7 @@
     <div class="say"><span class="lbl">Say</span>"Marketing wants promo codes for the autumn campaign. The ticket is precise: discounts live on the order, the net is never negative, codes are bound parameters. Our developer hands it to a coding agent."</div>
     <div><span class="lbl">See</span>S1 Net never negative, S3 Lines unchanged, S7 No injectable SQL. These are the criteria the agent will miss.</div>
   </div>
-  <div class="pending">Screenshot: SC-50 in Jira with S1–S10 visible.</div>
+  <figure class="shot"><img src="shots-jpg/v2-01-sc50.jpg" style="max-height:5in"><figcaption>SC-50 in Jira: the success criteria the agent will miss.</figcaption></figure>
 </div>
 
 <div class="dss">
@@ -130,9 +130,24 @@
   <div class="cols">
     <div><span class="lbl">Do</span>In the repo on <code>v2/discount-codes</code>, run <code>coderabbit review --committed --base demo/agent-base</code> (or <code>--agent</code> for the structured output a coding agent reads).</div>
     <div class="say"><span class="lbl">Say</span>"Code exists, so review it now — before a PR, before a teammate spends time on it. The same engine that reviews PRs runs on my laptop."</div>
-    <div><span class="lbl">See</span>F1 at <code>discounts.ts:20</code> and F2 through the tests.</div>
+    <div><span class="lbl">See</span>14 findings. F1: "Bind the discount code instead of interpolating it" at <code>discounts.ts:20</code>. F2: "Discounts are deducted twice" (<code>:73</code>), "Bound the resulting discount by the current subtotal" (<code>:29</code>), "Restore the positive-quantity CHECK" (<code>db.ts:17</code>).</div>
   </div>
-  <div class="pending">Screenshot: CLI review output with F1 and F2.</div>
+  <pre class="cmd">$ coderabbit review --agent --committed --base-commit &lt;agent base&gt;
+[minor] services/orders/src/db.ts:51  Seed the discount codes in one transaction.
+[major] services/orders/src/discounts.ts:59  Revalidate the order after the catalog lookup.
+[major] services/orders/src/discounts.ts:29  Bound the resulting discount by the current subtotal.
+[major] services/orders/src/db.ts:17  Restore the positive-quantity `CHECK`.
+[major] services/orders/src/discounts.ts:62  Commit redemption and order changes atomically.
+[major] services/orders/src/discounts.ts:67  Keep discounts out of `orderlines`.
+[major] services/orders/src/catalogClient.ts:40  Use the bounded catalog request helper.
+[major] services/orders/src/discounts.ts:55  Enforce the redemption limit atomically after asynchronous work.
+[major] services/orders/src/app.ts:84  Reject discounts on non-cart orders.
+[major] services/catalog/src/products.ts:30  Allowlist sort keys before constructing `ORDER BY`.
+[major] services/orders/src/discounts.ts:20  Bind the discount code instead of interpolating it.
+[major] services/orders/src/discounts.ts:73  Discounts are deducted twice.
+[major] web/src/App.tsx:27  Do not clear the cart when the sort changes.
+[minor] web/src/App.tsx:26  Ignore product responses from an earlier sort selection.
+review_completed · 14 findings</pre>
 </div>
 
 <h3>Stage 2 · The pull request</h3>
@@ -143,8 +158,8 @@
     <div class="say"><span class="lbl">Say</span>"Before any finding, CodeRabbit tells the reviewer how risky this is to merge, and why. And it isn't just a comment: the Security check is a required GitHub check, so this PR can't merge."</div>
     <div><span class="lbl">See</span>Merge Risk <b>High</b> and Security architecture risk <b>High</b>, up to <code>e7a13</code>. Checks: <code>CodeRabbit</code> ✓, <code>check</code> ✓, <b><code>CodeRabbit Security</code> ✗ — 2 blocking Security comments</b>.</div>
   </div>
-  <div class="pending">Screenshot: PR #20 summary with Merge Risk High.</div>
-  <div class="pending">Screenshot: PR #20 merge box with the failing CodeRabbit Security check.</div>
+  <figure class="shot"><img src="shots-jpg/v2-04-pr20-merge-risk.jpg" style="max-height:5.5in"><figcaption>PR #20: Merge Risk High, Security architecture risk High, and the pre-merge checks.</figcaption></figure>
+  <figure class="shot"><img src="shots-jpg/v2-04b-pr20-checks.jpg"><figcaption>Required checks: CodeRabbit Security fails on 2 blocking Security comments.</figcaption></figure>
 </div>
 
 <div class="dss">
@@ -154,7 +169,7 @@
     <div class="say"><span class="lbl">Say</span>"Same finding as the CLI, now with severity, reachability, exploitability, the CWE and the fix — bind the code as a parameter. It's a security finding, so it blocks the merge."</div>
     <div><span class="lbl">See</span>Major · Security &amp; Privacy · Injection · Reachability External · Exploitability Moderate · CWE-89 · View Security blast radius. A second injection finding sits at <code>catalog/src/products.ts:30</code> (the sort parameter).</div>
   </div>
-  <div class="pending">Screenshot: the F1 finding card.</div>
+  <figure class="shot"><img src="shots-jpg/v2-05-pr20-f1.jpg" style="max-height:5.5in"><figcaption>F1: injection with reachability, a working payload, and a confirmed probe.</figcaption></figure>
 </div>
 
 <div class="dss">
@@ -164,7 +179,7 @@
     <div class="say"><span class="lbl">Say</span>"A $20 code on a $15 mug produces a negative total, and a 10% code is taken off twice. CodeRabbit even flags the agent's tests for asserting the wrong numbers."</div>
     <div><span class="lbl">See</span>"Limit the resulting discount to the cart subtotal: SAVE20 returns 2000 cents for a 1500-cent mug." "Expect the discount to be subtracted once … netCents must be 5850, not 5200."</div>
   </div>
-  <div class="pending">Screenshot: the F2 cap finding.</div>
+  <figure class="shot"><img src="shots-jpg/v2-06-pr20-f2-cap.jpg"><figcaption>F2: SAVE20 on a $15 mug leaves netCents = −500.</figcaption></figure>
 </div>
 
 <div class="dss">
@@ -174,7 +189,7 @@
     <div class="say"><span class="lbl">Say</span>"The agent's minus-one line leaves this repo. CodeRabbit read the fulfillment consumer, a linked repository: those lines become pick tasks and finance entries."</div>
     <div><span class="lbl">See</span>"Preserve the physical-only order-line contract. The new <code>DISCOUNT-</code> line reaches the linked fulfillment consumer unchanged."</div>
   </div>
-  <div class="pending">Screenshot: the cross-repo contract finding.</div>
+  <figure class="shot"><img src="shots-jpg/v2-07-pr20-crossrepo.jpg"><figcaption>F2 reaches the linked fulfillment consumer. Sources: coding guidelines, linked repositories.</figcaption></figure>
   <div class="call"><b class="t">WOW</b> One finding cites the org standards, this repo's path instructions and the downstream repo it would break.</div>
 </div>
 
@@ -185,7 +200,7 @@
     <div class="say"><span class="lbl">Say</span>"CodeRabbit read SC-50 and graded the PR against every success criterion, with file and line evidence. It also caught the sorting feature nobody asked for."</div>
     <div><span class="lbl">See</span>Failing: <b>Security Gate</b>, <b>Jira Work Item</b> (product sorting is out of scope), <b>Order Invariants</b>, <b>Success Criteria</b>.</div>
   </div>
-  <div class="pending">Screenshot: pre-merge checks table on PR #20.</div>
+  <figure class="shot"><img src="shots-jpg/v2-08-pr20-premerge.jpg" style="max-height:6in"><figcaption>Six failing pre-merge checks, graded against SC-50.</figcaption></figure>
   <div class="call dont"><b class="t">Don't do this</b> Don't present green CI as proof. CI passes because the agent's tests assert the wrong totals.</div>
 </div>
 
@@ -198,8 +213,8 @@
     <div class="say"><span class="lbl">Say</span>"Findings are claims. Verify turns them into tests, runs them against the running app and keeps the evidence."</div>
     <div><span class="lbl">See</span>"Discount is subtracted twice. A negative adjustment line reduces subtotal before the order-level discount is subtracted again." Plus a scenario where checkout exposes a non-physical line and allows discounts after placement, each with a fix prompt.</div>
   </div>
-  <div class="pending">Screenshot: Verify comment on PR #20.</div>
-  <div class="pending">Screenshot: scenario evidence for the double discount.</div>
+  <figure class="shot"><img src="shots-jpg/v2-09-pr20-verify.jpg" style="max-height:6in"><figcaption>The Verify comment: 5 scenarios, 3 with bugs, with a fix prompt per scenario.</figcaption></figure>
+  <figure class="shot"><img src="shots-jpg/v2-09b-pr20-verify-evidence.jpg"><figcaption>Verify in Change Stack: each check with expected versus observed values and request evidence.</figcaption></figure>
   <div class="call dont"><b class="t">Don't do this</b> This run's injection scenario is <b>Inconclusive</b>: the environment snapshot is built from <code>main</code>, whose schema differs from the agent branch. Show F1 from the review and Deep Scan, not from this run.</div>
 </div>
 
@@ -243,7 +258,10 @@
     <div class="say"><span class="lbl">Say</span>"Before the agent pushes, CodeRabbit reviews its work in the terminal. For this demo we push anyway, to show the gate on the PR catches it too."</div>
     <div><span class="lbl">See</span>Major: "Restrict the <code>customerId</code> override on <code>GET /wishlist</code>" (<code>app.ts:48</code>). Minor: "Saving the same product twice creates duplicate wishlist rows" (<code>wishlist.ts:28</code>).</div>
   </div>
-  <div class="pending">Screenshot: CLI review output for the wishlist.</div>
+  <pre class="cmd">$ coderabbit review --agent --committed --base main
+[minor] services/catalog/src/wishlist.ts:28  Saving the same product twice creates duplicate wishlist rows.
+[major] services/catalog/src/app.ts:48  Restrict the `customerId` override on `GET /wishlist` to callers that hold a support permission.
+review_completed · 2 findings</pre>
 </div>
 
 <div class="dss">
@@ -253,7 +271,11 @@
     <div class="say"><span class="lbl">Say</span>"Same Verify engine, on local changes, before a PR exists. It runs the app in a hosted sandbox and tests the behavior."</div>
     <div><span class="lbl">See</span>Verify failed: "Repeating the save request created a second wishlist row for the same SKU." The storefront journey passed.</div>
   </div>
-  <div class="pending">Screenshot: CLI Verify result.</div>
+  <pre class="cmd">$ coderabbit verify --committed --base main
+status: failed
+  inconclusive  It protects each shopper&#x27;s wishlist from other shoppers
+  passed        It saves products for later and adds them to the cart
+  failed        It lists saved products newest first and rejects unknown products</pre>
 </div>
 
 <div class="dss">
@@ -263,7 +285,7 @@
     <div class="say"><span class="lbl">Say</span>"Exactly the two problems, nothing else. The security one is an IDOR, and the CodeRabbit Security check blocks the merge."</div>
     <div><span class="lbl">See</span><a href="https://github.com/coderabbit-demo/mmani-demo-prs/pull/31#discussion_r4889820453">Major · IDOR · CWE-639 at app.ts:48</a>; <a href="https://github.com/coderabbit-demo/mmani-demo-prs/pull/31#discussion_r4889820464">"Make repeated saves idempotent" at wishlist.ts:28</a>. Merge Risk High. <code>CodeRabbit Security</code> ✗.</div>
   </div>
-  <div class="pending">Screenshot: the IDOR finding on PR #31.</div>
+  <figure class="shot"><img src="shots-jpg/v2-15-pr31-idor.jpg" style="max-height:5.5in"><figcaption>The seeded IDOR: Major, CWE-639, Reachability External, with the exact request an attacker sends.</figcaption></figure>
 </div>
 
 <div class="dss">
@@ -273,7 +295,6 @@
     <div class="say"><span class="lbl">Say</span>"Verify writes scenarios from the change and runs them. The duplicate bug reproduces."</div>
     <div><span class="lbl">See</span>"1 bug found — Repeating a wishlist save duplicates the item." 2 passed, 1 inconclusive.</div>
   </div>
-  <div class="pending">Screenshot: PR #31 Verify comment.</div>
 </div>
 
 <div class="dss">
@@ -283,7 +304,7 @@
     <div class="say"><span class="lbl">Say</span>"One command hands the findings to CodeRabbit's Coding Agent. It fixes them on the branch, with tests."</div>
     <div><span class="lbl">See</span>A commit by <code>coderabbitai[bot]</code>: "fix(catalog): restrict wishlist access and prevent duplicate saves". Shoppers get 403 on <code>customerId</code>; a unique index stops duplicates.</div>
   </div>
-  <div class="pending">Screenshot: the Fix with AI commit.</div>
+  <figure class="shot"><img src="shots-jpg/v2-17-pr31-commits.jpg"><figcaption>Claude wrote the feature; CodeRabbit's Coding Agent wrote the fix.</figcaption></figure>
 </div>
 
 <div class="dss">
@@ -291,9 +312,9 @@
   <div class="cols">
     <div><span class="lbl">Do</span>Comment <code>@coderabbitai review</code> and <code>@coderabbitai verify</code>.</div>
     <div class="say"><span class="lbl">Say</span>"Now prove the fix. Verify reruns every scenario against the new commit."</div>
-    <div><span class="lbl">See</span>Verify <b>Passed · 4 of 4 scenarios</b>: shopper isolation, save and add to cart, one item on repeated save, late responses.</div>
+    <div><span class="lbl">See</span>Verify <b>Passed · 4 of 4 scenarios</b>: shopper isolation, save and add to cart, one item on repeated save, late responses. Merge Risk drops from High to <b>Minimal</b>; one pre-merge check (Success Criteria) still asks for more tests.</div>
   </div>
-  <div class="pending">Screenshot: Verify passed 4/4.</div>
+  <figure class="shot"><img src="shots-jpg/v2-18-pr31-after-fix.jpg" style="max-height:6in"><figcaption>After the fix: Verify passed 4/4 and Merge Risk dropped from High to Minimal.</figcaption></figure>
 </div>
 
 <div class="dss">
@@ -303,7 +324,7 @@
     <div class="say"><span class="lbl">Say</span>"Nobody clicks merge. The label opts the PR in; GitHub's required checks are the gate; CodeRabbit merges when every check is green."</div>
     <div><span class="lbl">See</span>The automation merges PR #31 with a squash merge once the checks pass.</div>
   </div>
-  <div class="call dont"><b class="t">Known issue (December 11)</b> After Fix with AI, the <code>CodeRabbit Security</code> check did not clear on PR #31: "1 blocking Security comment, Verified fixed 0", even after <code>@coderabbitai review</code> and <code>@coderabbitai full review</code>, while Verify passed 4/4. Reported in #security-agent-feedback. Until it's fixed, don't show this step live; on PR #30 a reply in the finding's thread asking CodeRabbit to verify the fix cleared it.</div>
+  <div class="call dont"><b class="t">Known issue (December 11)</b> After Fix with AI, the <code>CodeRabbit Security</code> check did not clear on PR #31: "1 blocking Security comment, Verified fixed 0", even after <code>@coderabbitai review</code> and <code>@coderabbitai full review</code>, while Verify passed 4/4. Reported in #security-agent-feedback. Until it's fixed, don't show this step live. On PR #30, a reply in the finding's thread asking CodeRabbit to verify the fix resolved the thread, but the Security check was not seen to clear before that PR was closed.</div>
   <div class="pending">Screenshot: merged PR #31 (after the blocker clears).</div>
 </div>
 
