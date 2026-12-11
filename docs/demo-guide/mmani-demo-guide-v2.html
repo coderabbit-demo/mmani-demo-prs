@@ -124,7 +124,7 @@
 
 <h2 class="pb">Part II — The pull request review (PR #20)</h2>
 
-<h3>Stage 1 · Before the PR: the CodeRabbit CLI</h3>
+<h3>Stage 1 · Before the PR: the CodeRabbit CLI and IDE</h3>
 <div class="dss">
   <div class="head"><span class="step">STEP 3</span>Review the agent's commits locally</div>
   <div class="cols">
@@ -148,6 +148,15 @@
 [major] web/src/App.tsx:27  Do not clear the cart when the sort changes.
 [minor] web/src/App.tsx:26  Ignore product responses from an earlier sort selection.
 review_completed · 14 findings</pre>
+</div>
+<div class="dss">
+  <div class="head"><span class="step">IDE</span>The same review, inline in VS Code</div>
+  <div class="cols">
+    <div><span class="lbl">Do</span>Open the project in VS Code on <code>v2/discount-codes</code>. In the <b>CodeRabbit</b> panel set <b>Current</b> = <code>v2/discount-codes</code>, <b>Compare against</b> = <code>main</code>, <b>Changes to review</b> = Committed changes, then <b>Review</b>.</div>
+    <div class="say"><span class="lbl">Say</span>"Same engine, in the editor. Developers get these findings inline, on the exact line, before they ever open a PR — no context switch."</div>
+    <div><span class="lbl">See</span>F1 and F2 surfaced inline on <code>services/orders/src/discounts.ts</code> — the same findings as the CLI. The panel's terminal can also run the <code>coderabbit</code> commands above.</div>
+  </div>
+  <div class="call"><b class="t">Tip</b> Pick one surface to lead with — CLI for a terminal-first audience, the VS Code panel for IDE-first. Both read the same committed diff against <code>main</code>.</div>
 </div>
 
 <h3>Stage 2 · The pull request</h3>
