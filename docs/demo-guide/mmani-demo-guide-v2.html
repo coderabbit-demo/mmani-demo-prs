@@ -219,24 +219,26 @@ review_completed · 14 findings</pre>
 </div>
 
 <h3>Stage 4 · Secure: Deep Scan and Reproduce</h3>
-<div class="call"><b class="t">Before the demo</b> Deep Scan on this repo currently has no open findings (an earlier Fix task closed F1). Run a fresh full Deep Scan on <code>v2/discount-codes</code>, with <b>Verify in a test environment</b> turned on for that scan so Reproduce runs. It is billed with Verify minutes. Steps 10–11 are captured after that scan.</div>
+<div class="call"><b class="t">Before the demo</b> In Secure → mmani-demo-prs → Settings, set the Deep Scan <b>Git branch</b> to <code>v2/discount-codes</code>. Run a full Deep Scan (about 25 minutes; the Dec 11 run would have cost $12.84 and was not billed) with <b>Verify in a test environment</b> set to Critical and high in the scan dialog's Advanced settings. Usage billing and the Agent usage limit must allow it, or the dialog blocks the scan or verification. Reproduction starts on its own when the scan finishes.</div>
 <div class="dss">
   <div class="head"><span class="step">STEP 10</span><span class="tag f1">F1</span> Deep Scan ranks the same injection highest</div>
   <div class="cols">
-    <div><span class="lbl">Do</span>Open Secure → Repositories → mmani-demo-prs → Findings for the agent-branch scan.</div>
+    <div><span class="lbl">Do</span>Open Secure → mmani-demo-prs → <b>Deep Scan Findings</b> (Focus mode on), then open the finding.</div>
     <div class="say"><span class="lbl">Say</span>"The security team doesn't read PRs. They scan the repository — and the top finding is the same line we started with."</div>
-    <div><span class="lbl">See</span>Injection · CWE-89 · <code>services/orders/src/discounts.ts:20</code>.</div>
+    <div><span class="lbl">See</span>One High finding: "Discount SQL injection enables database takeover" · CWE-89 · <code>discounts.ts:20-21</code> · CVSS 9.3 · Exploitability Trivial · Reachability External.</div>
   </div>
-  <div class="pending">Screenshot: Deep Scan findings (after the fresh scan).</div>
+  <figure class="shot"><img src="shots-jpg/v2-10-deepscan-findings.jpg"><figcaption>Deep Scan Findings in Focus mode: F1 is the only High finding.</figcaption></figure>
+  <figure class="shot"><img src="shots-jpg/v2-10b-deepscan-f1.jpg"><figcaption>The F1 finding: the flaw, how to fix it, and an 18-step reachability trace from outside.</figcaption></figure>
 </div>
 <div class="dss">
   <div class="head"><span class="step">STEP 11</span><span class="tag f1">F1</span> Reproduce: proof from a test environment</div>
   <div class="cols">
-    <div><span class="lbl">Do</span>Open the F1 finding and its reproduction guide and verification result.</div>
-    <div class="say"><span class="lbl">Say</span>"CodeRabbit wrote a step-by-step reproduction from the source and ran it in an isolated environment, never our deployed services. That's evidence, not an opinion."</div>
-    <div><span class="lbl">See</span>A reproduction guide plus a verification result with evidence. Uses the repo's <code>mmani-demo-prs</code> environment (Ready).</div>
+    <div><span class="lbl">Do</span>In the F1 finding, open the <b>Runtime verification</b> tab. Expand a step's <b>Show commands</b> if asked how it works.</div>
+    <div class="say"><span class="lbl">Say</span>"Right after the scan, CodeRabbit wrote a step-by-step reproduction from the source, pinned to the exact commit. With the Agent add-on it runs that guide in an isolated test environment, never our deployed services. That's evidence, not an opinion."</div>
+    <div><span class="lbl">See</span>"Guide ready · written in 1m 04s", tested commit <code>v2/discount-codes e7a13a2</code>, 3 steps and an expected result (a forged discount row executes SQL at <code>discounts.ts:73</code>).</div>
   </div>
-  <div class="pending">Screenshot: reproduction guide and verification result.</div>
+  <figure class="shot"><img src="shots-jpg/v2-11-repro-guide.jpg"><figcaption>Runtime verification: the reproduction guide for F1, written automatically after the Deep Scan.</figcaption></figure>
+  <div class="call dont"><b class="t">Don't do this</b> Don't click <b>Run this guide</b> live. In this org the run doesn't start: "This workspace has no active paid Agent add-on." Present the guide; the run result needs the add-on.</div>
 </div>
 
 <h2 class="pb">Part III — The agentic SDLC loop (PR #31)</h2>
