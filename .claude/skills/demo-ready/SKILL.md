@@ -1,58 +1,81 @@
 ---
 name: demo-ready
-description: Get the machine ready for the mmani-demo-prs SE demo — sync the local repo to the pre-PR branch state, run the freshness check, open a fresh Chrome window with all demo tabs (SE deck first), and open VS Code on the project. Trigger on "/demo-ready", "get me ready for the demo", "set up the demo", "demo prep".
+description: Get the machine ready for the mmani-demo-prs SE demo (v2, current CodeRabbit UI) — sync the local repo to the pre-review branch, run the freshness check, spin up the live sandbox so F1/F2 reproduce in the storefront, open a fresh Chrome window with all demo tabs (SE deck first), and open VS Code + the CLI for the local review. Trigger on "/demo-ready", "get me ready for the demo", "set up the demo", "demo prep".
 ---
 
-# demo-ready
+# demo-ready (v2)
 
-Prepares everything for the `coderabbit-demo/mmani-demo-prs` SE demo. Source of truth for the
-flow and the freshness rules is `docs/demo-guide/mmani-demo-guide.html` (Freshness check +
-Appendix A/C). Run all five phases in order and report a short summary at the end.
+Prepares everything for the `coderabbit-demo/mmani-demo-prs` SE demo on the **current CodeRabbit
+UI**. Source of truth for the flow and the freshness rules is
+`docs/demo-guide/mmani-demo-guide-v2.html` (Freshness check + Appendix A/B/C). Run the phases in
+order and report a short summary at the end.
 
-Repo path: `~/projects/mmani-demo-prs`. **Never push** `agent/discount-codes` or
-`demo/agent-base` — every push to the agent branch triggers a new review. Nothing here pushes.
+Repo path: `~/projects/mmani-demo-prs`. **Never push** `v2/discount-codes`,
+`v2/sdlc-wishlist-clean`, or `agent/discount-codes` — any push to a reviewed branch re-triggers a
+review. Nothing here pushes.
 
-## Phase 1 — Sync local to the pre-PR state
+The v2 demo has three acts, all driven from the guide:
+- **PR #20** — `v2/discount-codes` → main, "feat(orders): add discount code redemption route
+  (SC-50)". The main review: F1 SQL injection (`discounts.ts:20`) and F2 double-counted discount
+  (`discounts.ts:73`, cap `:29`, `db.ts:17`), Merge Risk, pre-merge checks, Verify, Deep Scan +
+  Reproduce.
+- **PR #31** — `v2/sdlc-wishlist-clean` → main, "feat(catalog): shopper wishlist (SC-60)". The
+  agentic SDLC loop (CLI review → CLI Verify → PR findings → PR Verify → Fix with AI → re-review
+  → checks → auto-merge via the `sdlc-loop` label).
+- **Appendix A** — focused single-feature PRs #21–#29 (SC-51…SC-59) if a narrower demo is wanted.
 
-Run in the repo. These are local-only (fetch/pull, no push):
+PR #32 (`demo/guide-v2`) is the runbook itself, not a demo stop.
+
+## Phase 1 — Sync local to the pre-review state
+
+Run in the repo (local-only; fetch/switch/pull, no push):
 
 ```bash
 R=~/projects/mmani-demo-prs
 git -C "$R" fetch origin
-git -C "$R" switch agent/discount-codes
+git -C "$R" switch v2/discount-codes
 git -C "$R" pull --ff-only
-git -C "$R" branch -f demo/agent-base "$(git -C "$R" merge-base origin/agent/discount-codes origin/main)"
 ```
 
-Then verify the three invariants the CLI/VS Code review depends on:
+Verify the invariants the CLI / VS Code review and the live sandbox depend on:
 
 ```bash
 git -C "$R" rev-parse --short HEAD              # expect: e7a13a2
-git -C "$R" rev-parse --short demo/agent-base   # expect: df75131
-git -C "$R" diff --stat demo/agent-base..HEAD | tail -1   # expect: 13 files changed
+git -C "$R" rev-parse --short origin/main       # base for the review (PR #20 → main)
+git -C "$R" diff --stat main..HEAD | tail -1    # the discount-feature diff
 git -C "$R" status --porcelain                  # expect: empty (clean working tree)
 ```
 
 If the working tree is dirty, warn: a leftover rehearsal fix (applied suggestion / Fix with AI)
-must be discarded before the demo. If HEAD moved past `e7a13a2`, the agent branch advanced on
-origin — flag it; the screenshots in the guide were captured at `e7a13a2`.
+must be discarded before the demo. If HEAD moved past `e7a13a2`, the branch advanced on origin —
+flag it; the guide screenshots were captured at `e7a13a2`.
 
 ## Phase 2 — Freshness check
 
-Auto-checked above: branches exist, HEAD/base revisions, 13-file diff, clean tree. Print the
-remaining items (live, must be eyeballed in the browser once the tabs are open) as a checklist:
+Auto-checked above: branch is `v2/discount-codes`, HEAD `e7a13a2`, clean tree. Print the
+remaining items (live, eyeball in the browser once the tabs are open) as a checklist:
 
-- PR #3 is open, unmerged, labeled **Demo - Do not merge**; F1 and F2 threads unresolved.
-- PR summary still shows Pre-merge checks with Success Criteria graded against SC-10.
-- Deep Scan `2b10cbc0` is the selected scan on the **agent branch** (a scan of `main` has no F1).
-- Fix with AI task `6265b19c` exists. **Do not** click Recheck, Fix, Create PR, or Commit and
-  push — each one pushes or re-scans and marks F1 Fixed (can't be undone short of a re-scan).
-- Do not start a new Deep Scan during the demo.
+- **PR #20** open, ready for review, labeled **Demo - Do not merge**; F1 and F2 review comments
+  present and unresolved. Summary shows Merge Risk and the pre-merge checks (Success Criteria
+  graded against **SC-50**).
+- **PR #31** open, ready for review; the `sdlc-loop` automation ("SDLC loop: merge sdlc-loop PRs
+  when checks pass") is active. The CodeRabbit **Security** check may still be red if the blocker
+  hasn't cleared — know its state before you present the auto-merge step.
+- **Deep Scan Findings** for `mmani-demo-prs` shows **"Discount SQL injection enables database
+  takeover"** (High, CWE-89, `discounts.ts:20-21`) from the full scan on `v2/discount-codes`
+  (latest scan `b5ad65c4`). A scan of `main` has no F1.
+- The F1 finding has a **Reproduction guide** (Runtime verification tab, guide written at commit
+  `e7a13a2`). "Run this guide" (hosted verification) needs the paid Agent add-on; if it isn't
+  enabled, present the guide and use the **live sandbox** (Phase 3) instead.
+- **Do not** start a new Deep Scan, and **do not** click Recheck / Fix / Create PR / Commit on a
+  finding during the demo — each re-scans or pushes and can mark F1 Fixed.
+- The Deep Scan **scan branch** setting is parked on `agent/discount-codes` (so an accidental run
+  doesn't rescan the demo branch). This does not affect the findings already shown.
 
-## Phase 3 — Start the demo server (buggy agent branch)
+## Phase 3 — Spin up the live sandbox (buggy discount branch)
 
-The server must run the `agent/discount-codes` code (Phase 1 already checked it out), so F2 is
-live. `npm run dev` brings up the services + Vite storefront:
+Phase 1 put the repo on `v2/discount-codes`, so the running app is the buggy code and **F1 and F2
+reproduce live in the storefront**. `npm run dev` brings up the services + Vite storefront:
 
 - catalog `:4001`, orders `:4002`, gateway `:8080`, storefront (Vite) **`http://localhost:5173`**.
 
@@ -69,70 +92,95 @@ tail -15 "$TMPDIR/demo-dev.log"
 Port binding and the `nohup` launch need the sandbox disabled. Data is synthetic and resets on
 restart. Stop it after the demo with `pkill -f scripts/dev.ts`.
 
-**Repro to show F2 (leave the live tab fresh; walk this in the demo):** Shopping as Ada → add
-the **Ceramic carrot mug** ($15) → apply code **SAVE20** ($20 fixed) → the discount is counted
-twice (adjustment line drags subtotal to −$5, plus Discount −$20), so **Total = −$25.00**. Other
-seeded codes: `WELCOME10` 10%, `APPAREL15` 15% apparel, `VIP50` $50/1-use, `SUMMER25` expired.
+**F1 — SQL injection, live in the storefront (the headline):** Shopping as **Ada** → add any
+item (e.g. **Burrow hoodie** $60) → type this payload straight into the **Discount code** box →
+**Apply**:
+
+```
+z') UNION SELECT 'INJ','fixed',9999900,NULL,1,NULL,NULL,0 --
+```
+
+The app returns a fabricated **−$99,999.00** discount and a negative total (**−$199,938.00** on
+the $60 cart) — a discount code that never existed, `netCents` driven negative. This is the same
+flaw the Deep Scan found and the finding's own reproduction guide proves; see Appendix C of the
+guide. (The guide's hosted payload uses a second-order `UPDATE` keyed to the order id; this
+storefront payload forges the discount via the UNION row directly so it needs no order id.)
+
+**F2 — discount counted twice:** Shopping as **Ada** → add the **Ceramic carrot mug** ($15) →
+apply code **SAVE20** ($20 fixed). The discount is applied both as an adjustment line and in
+`discount_cents`, so **Total = −$25.00**. Other seeded codes: `WELCOME10` 10%, `APPAREL15` 15%
+apparel, `VIP50` $50/1-use, `SUMMER25` expired.
+
+Leave the storefront tab fresh (empty cart) so the repro is clean on screen during the demo.
 
 ## Phase 4 — Open a fresh Chrome window with the demo tabs
 
-Approach A: a brand-new Chrome window, SE deck as the first tab, in demo order.
+A brand-new Chrome window, SE deck as the first tab, in demo order.
 
-`open` is blocked inside the Bash sandbox (error -10822). Run this step with the sandbox
-disabled (it still goes through the permission gate). If that is declined, print the block for
-the user to paste into a terminal.
+`open` is blocked inside the Bash sandbox (error -10822). Run this step with the sandbox disabled
+(it still goes through the permission gate). If declined, print the block for the user to paste.
 
 ```bash
 open -na "Google Chrome" --args --new-window "https://content.coderabbit.ai/content/sales/se-demo/se-demo-deck"
 sleep 2
 open -a "Google Chrome" \
   "https://app.coderabbit.ai" \
-  "https://coderabbit-demo.atlassian.net/browse/SC-10" \
-  "https://github.com/coderabbit-demo/mmani-demo-prs/pull/3" \
-  "https://github.com/coderabbit-demo/mmani-demo-prs/pull/3#discussion_r4407733137" \
-  "https://github.com/coderabbit-demo/mmani-demo-prs/pull/3#discussion_r4407733154" \
-  "https://github.com/coderabbit-demo/mmani-demo-prs/pull/3#discussion_r4407733140" \
-  "https://github.com/coderabbit-demo/mmani-demo-prs/pull/3#discussion_r4407733132" \
-  "https://app.coderabbit.ai/triage?repo=mmani-demo-prs" \
-  "https://app.coderabbit.ai/change-stack/coderabbit-demo/mmani-demo-prs/pull/3/overview?toCommitId=f8c4f9b8e5063afb6c1519f03cc199b9f7e2d51e&reviewRunId=52e242bc-2bab-4445-938d-5d44d22fb365" \
-  "https://app.coderabbit.ai/change-stack/coderabbit-demo/mmani-demo-prs/pull/3/blast-radius?toCommitId=f8c4f9b8e5063afb6c1519f03cc199b9f7e2d51e&reviewRunId=52e242bc-2bab-4445-938d-5d44d22fb365" \
-  "https://app.coderabbit.ai/change-stack/coderabbit-demo/mmani-demo-prs/pull/3/qa-agent?qaRunId=b2070439-9e89-49bd-a484-5bcfe3dbdff6&qaView=history" \
-  "https://app.coderabbit.ai/security/repositories?owner=coderabbit-demo&repo=mmani-demo-prs&tab=code&scanId=2b10cbc0-68c6-404b-927b-7963e1ed70ab" \
-  "https://app.coderabbit.ai/security/repositories?owner=coderabbit-demo&repo=mmani-demo-prs" \
-  "https://app.coderabbit.ai/code/tasks/6265b19c-1bba-49ef-ac60-f4f66a4dd2a2" \
+  "https://coderabbit-demo.atlassian.net/browse/SC-50" \
+  "https://github.com/coderabbit-demo/mmani-demo-prs/pull/20" \
+  "https://github.com/coderabbit-demo/mmani-demo-prs/pull/20/files" \
+  "https://github.com/coderabbit-demo/mmani-demo-prs/pull/31" \
+  "https://app.coderabbit.ai/security/repositories/coderabbit-demo/mmani-demo-prs/code" \
+  "https://app.coderabbit.ai/security/repositories/coderabbit-demo/mmani-demo-prs/code?findingId=22768265-7dc1-457f-a893-fb00f04836ec" \
   "https://app.coderabbit.ai/verify/repositories" \
+  "https://app.coderabbit.ai/automations" \
   "http://localhost:5173/"
 ```
 
 Tab order (deck first, then app home, then one tab per demo stop):
-1. SE demo deck · 2. app.coderabbit.ai · 3. Jira SC-10 · 4. GitHub PR #3 ·
-5-8. Steps 7-9 finding deep links (F1 discounts.ts:20; F2 discounts.ts:73, :30; db.ts:17) ·
-9. Triage · 10. Change Stack overview · 11. Security Blast radius · 12. QA Agent run ·
-13. Deep Scan `2b10cbc0` · 14. Attack Surface · 15. Fix with AI task `6265b19c` ·
-16. Verification/Testing (→ Test suites → mmani-demo-prs → User journeys) ·
-17. Storefront `localhost:5173` (live buggy app — Phase 3 must be up first; leave it fresh).
+1. SE demo deck · 2. app.coderabbit.ai · 3. Jira **SC-50** · 4. **PR #20** conversation
+(summary, Merge Risk, F1/F2 comments, pre-merge checks) · 5. PR #20 **Files** (F1 `discounts.ts:20`,
+F2 `:73`/`:29`, `db.ts:17`) · 6. **PR #31** (the SDLC loop) · 7. **Deep Scan Findings** · 8. the
+**F1 finding** (Overview + Runtime verification / Reproduction guide) · 9. **Verify** · 10.
+**Automations** (the `sdlc-loop` auto-merge rule) · 11. Storefront `localhost:5173` (live buggy
+app — Phase 3 must be up first; leave it fresh).
 
-**Change Stack / Blast radius revision.** The latest review run (`e7a13a2`, the
-`Merge branch 'main'` head) is **Review skipped — no files to review**, so its Change Stack is
-empty and Security Blast radius is unavailable. The real review is the prior run on `f8c4f9b`.
-Both tabs above are pinned to it with `toCommitId=f8c4f9b8e5063afb6c1519f03cc199b9f7e2d51e&reviewRunId=52e242bc-2bab-4445-938d-5d44d22fb365`.
-The page shows an "older snapshot" banner — expected; do not click "Open latest snapshot" (that
-returns to the empty head run). If the run id ever changes, re-pin: open Change Stack → Review
-history → select the `f8c4f9b` run, and read the `toCommitId` / `reviewRunId` off the URL.
+For deep links into a specific review run, Change Stack, or Blast radius, open the PR in the app
+and copy the URL on the day — run ids are not pinned here because they change per review. Appendix
+A of the guide has the focused-PR (#21–#29) index if a single-feature demo is wanted.
 
-Full Appendix A deep-link index is in the guide if a deeper set is wanted.
+## Phase 5 — Local review in the terminal (CLI)
 
-## Phase 5 — Open VS Code on the project
+The v2 demo shows the local review two ways. First the CLI, run on the discount branch against
+main (this is the Part II / Stage 1 "before the PR" beat):
+
+```bash
+cd ~/projects/mmani-demo-prs
+coderabbit --version          # expect 0.9.x, org coderabbit-demo
+coderabbit review --agent --committed --base main
+```
+
+It streams NDJSON findings; F1 (`discounts.ts:20`, "Bind the discount code…") and the F2 findings
+are in the output. `coderabbit verify` runs the local Verify pass. Don't apply any fix during the
+demo (keeps the tree clean for a re-run).
+
+## Phase 6 — VS Code with the CodeRabbit panel
 
 ```bash
 code ~/projects/mmani-demo-prs
 ```
 
-Also sandbox-blocked; run it with the sandbox disabled or print it for the user. In VS Code:
-CodeRabbit panel → Current = `agent/discount-codes`, Compare against = `demo/agent-base`
-(not `origin/main`), Changes to review = Committed changes.
+Also sandbox-blocked; run it with the sandbox disabled or print it for the user. In VS Code,
+open the **CodeRabbit** panel and set:
+- **Current** = `v2/discount-codes`
+- **Compare against** = `main` (the PR base)
+- **Changes to review** = Committed changes
+
+Then **Review** — the panel surfaces F1/F2 inline on `services/orders/src/discounts.ts`, the same
+findings as the CLI and the PR. The integrated terminal can also run the Phase 5 `coderabbit`
+commands if you'd rather show the CLI from inside VS Code.
 
 ## Final report
 
-One short summary: sync result (HEAD / base / file count / clean?), the freshness checklist,
-whether Chrome and VS Code launched, and any item that needs the user's attention.
+One short summary: sync result (branch / HEAD / base / clean?), the freshness checklist, whether
+the sandbox came up (5173/8080), whether Chrome / VS Code launched, the state of PR #31's Security
+check, and any item that needs the user's attention.
