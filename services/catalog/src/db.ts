@@ -8,6 +8,12 @@ const SCHEMA = `
     price_cents INTEGER NOT NULL CHECK (price_cents >= 0),
     stock       INTEGER NOT NULL CHECK (stock >= 0)
   );
+
+  CREATE TABLE IF NOT EXISTS wishlist_items (
+    customer_id TEXT NOT NULL,
+    sku         TEXT NOT NULL REFERENCES products (sku),
+    added_at    TEXT NOT NULL
+  );
 `;
 
 const SEED: Array<[string, string, string, number, number]> = [
