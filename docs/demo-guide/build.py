@@ -2,7 +2,8 @@
 import os, re, subprocess, sys, html
 G = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
 CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
-src = open(f"{G}/mmani-demo-guide.html").read()
+NAME = sys.argv[2] if len(sys.argv) > 2 else "mmani-demo-guide"
+src = open(f"{G}/{NAME}.html").read()
 
 entries = []  # (level, id, label)
 def stage(m):
@@ -48,9 +49,9 @@ css = """
   .dss .head a.up { position: absolute; right: 10pt; top: 6pt; font: 600 8pt ui-monospace, Menlo, monospace; color: var(--muted); }
 """
 out = head.replace("</style>", css + "</style>", 1) + index + tail
-open(f"{G}/build.html", "w").write(out)
+open(f"{G}/build-{NAME}.html", "w").write(out)
 subprocess.run([CHROME, "--headless=new", "--disable-gpu",
                 "--no-pdf-header-footer", "--generate-pdf-document-outline",
-                f"--print-to-pdf={G}/mmani-demo-guide.pdf", f"file://{G}/build.html"], check=True,
+                f"--print-to-pdf={G}/{NAME}.pdf", f"file://{G}/build-{NAME}.html"], check=True,
                stderr=subprocess.DEVNULL)
 print(len([e for e in entries if e[0] == 4]), "steps,", len(entries), "index entries")
