@@ -35,15 +35,20 @@ R=~/projects/mmani-demo-prs
 git -C "$R" fetch origin
 git -C "$R" switch v2/discount-codes
 git -C "$R" pull --ff-only
+git -C "$R" branch -f demo/agent-base "$(git -C "$R" merge-base origin/v2/discount-codes origin/main)"
 ```
+
+`demo/agent-base` is the **merge-base** of the branch and main. Use it — not `main` — as the
+review base: `v2/discount-codes` is a `Merge branch 'main'` head, so diffing against `main`
+directly shows ~100 noisy files, while the merge-base isolates the 13-file discount feature.
 
 Verify the invariants the CLI / VS Code review and the live sandbox depend on:
 
 ```bash
-git -C "$R" rev-parse --short HEAD              # expect: e7a13a2
-git -C "$R" rev-parse --short origin/main       # base for the review (PR #20 → main)
-git -C "$R" diff --stat main..HEAD | tail -1    # the discount-feature diff
-git -C "$R" status --porcelain                  # expect: empty (clean working tree)
+git -C "$R" rev-parse --short HEAD               # expect: e7a13a2
+git -C "$R" rev-parse --short demo/agent-base    # expect: df75131
+git -C "$R" diff --stat demo/agent-base..HEAD | tail -1   # expect: 13 files changed
+git -C "$R" status --porcelain                   # expect: empty (clean working tree)
 ```
 
 If the working tree is dirty, warn: a leftover rehearsal fix (applied suggestion / Fix with AI)
@@ -151,12 +156,13 @@ A of the guide has the focused-PR (#21–#29) index if a single-feature demo is 
 ## Phase 5 — Local review in the terminal (CLI)
 
 The v2 demo shows the local review two ways. First the CLI, run on the discount branch against
-main (this is the Part II / Stage 1 "before the PR" beat):
+the merge-base `demo/agent-base` (this is the Part II / Stage 1 "before the PR" beat). Use the
+merge-base, not `main` — diffing against `main` reviews ~100 unrelated files:
 
 ```bash
 cd ~/projects/mmani-demo-prs
 coderabbit --version          # expect 0.9.x, org coderabbit-demo
-coderabbit review --agent --committed --base main
+coderabbit review --agent --committed --base demo/agent-base
 ```
 
 It streams NDJSON findings; F1 (`discounts.ts:20`, "Bind the discount code…") and the F2 findings
@@ -172,7 +178,7 @@ code ~/projects/mmani-demo-prs
 Also sandbox-blocked; run it with the sandbox disabled or print it for the user. In VS Code,
 open the **CodeRabbit** panel and set:
 - **Current** = `v2/discount-codes`
-- **Compare against** = `main` (the PR base)
+- **Compare against** = `demo/agent-base` (the merge-base, not `origin/main` — same reason as the CLI)
 - **Changes to review** = Committed changes
 
 Then **Review** — the panel surfaces F1/F2 inline on `services/orders/src/discounts.ts`, the same
