@@ -29,5 +29,5 @@ not weaken database `CHECK` constraints.
 - `npm run check` passes, with tests that assert the intended behavior (not whatever the code
   currently returns).
 - Exported functions have a doc comment.
-- The PR references its Linear issue (`MMA-N`, team mmani-se-test) and explains any
+- The PR references its Jira work item (`CRDEMO-N`, project CRDEMO) and explains any
   deviation from it.
