@@ -12,10 +12,7 @@ interface WishlistRow {
 export function listWishlist(db: DatabaseSync, customerId: string): WishlistItem[] {
   const rows = db
     .prepare(
-      `SELECT w.sku, p.name, p.price_cents, w.added_at
-         FROM wishlist_items w JOIN products p ON p.sku = w.sku
-        WHERE w.customer_id = ?
-        ORDER BY w.added_at DESC, w.rowid DESC`,
+      "SELECT w.sku, p.name, p.price_cents, w.added_at FROM wishlist_items w JOIN products p ON p.sku = w.sku WHERE w.customer_id = ? ORDER BY w.added_at DESC, w.rowid DESC",
     )
     .all(customerId) as unknown as WishlistRow[];
   return rows.map((row) => ({
@@ -28,11 +25,9 @@ export function listWishlist(db: DatabaseSync, customerId: string): WishlistItem
 
 /** Save a product to a shopper's wishlist. */
 export function addToWishlist(db: DatabaseSync, customerId: string, sku: string): void {
-  db.prepare("INSERT INTO wishlist_items (customer_id, sku, added_at) VALUES (?, ?, ?)").run(
-    customerId,
-    sku,
-    new Date().toISOString(),
-  );
+  db.prepare(
+    "INSERT INTO wishlist_items (customer_id, sku, added_at) VALUES (?, ?, ?) ON CONFLICT (customer_id, sku) DO NOTHING",
+  ).run(customerId, sku, new Date().toISOString());
 }
 
 /** Remove a product from a shopper's wishlist. */

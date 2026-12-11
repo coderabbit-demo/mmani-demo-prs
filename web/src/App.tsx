@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Product, WishlistItem } from "../../packages/contracts/src/catalog.ts";
 import type { Order } from "../../packages/contracts/src/orders.ts";
 import { api, formatCents, type Shopper } from "./api.ts";
@@ -13,19 +13,48 @@ export function App() {
   const [saved, setSaved] = useState<WishlistItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const selection = useRef({ token, revision: 0 });
+  const pendingWrites = useRef(new Map<string, Promise<void>>());
+
+  function selectShopper(nextToken: string | null) {
+    if (selection.current.token === nextToken) return;
+    selection.current = { token: nextToken, revision: 0 };
+    setSaved([]);
+    setError(null);
+    setToken(nextToken);
+  }
 
   useEffect(() => {
     api.shoppers().then((list) => {
       setShoppers(list);
-      setToken(list[0]?.token ?? null);
+      selectShopper(list[0]?.token ?? null);
     }, (err) => setError(String(err.message)));
   }, []);
 
   useEffect(() => {
-    if (!token) return;
+    const scope = selection.current;
+    if (!token || scope.token !== token) return;
+    let active = true;
+    const isCurrent = () => active && selection.current === scope;
     setOrder(null);
-    api.products(token).then(setProducts, (err) => setError(String(err.message)));
-    api.wishlist(token).then(setSaved, (err) => setError(String(err.message)));
+    api.products(token).then(
+      (items) => { if (isCurrent()) setProducts(items); },
+      (err) => { if (isCurrent()) setError(String(err.message)); },
+    );
+    const revision = scope.revision;
+    const canApplyRead = () => isCurrent() && scope.revision === revision;
+    // Returning to a shopper must include any writes still finishing for them.
+    void (async () => {
+      try {
+        await pendingWrites.current.get(token);
+        if (!canApplyRead()) return;
+        const items = await api.wishlist(token);
+        if (canApplyRead()) setSaved(items);
+      } catch (err) {
+        if (canApplyRead()) setError((err as Error).message);
+      }
+    })();
+    return () => { active = false; };
   }, [token]);
 
   async function run(action: () => Promise<Order>) {
@@ -52,13 +81,35 @@ export function App() {
     void run(async () => api.setLine(token!, await cartId(), product.sku, (current?.quantity ?? 0) + 1));
   }
 
-  async function updateWishlist(action: () => Promise<WishlistItem[]>) {
-    setError(null);
-    try {
-      setSaved(await action());
-    } catch (err) {
-      setError((err as Error).message);
-    }
+  function updateWishlist(action: (shopperToken: string) => Promise<WishlistItem[]>) {
+    const scope = selection.current;
+    if (!token || scope.token !== token) return;
+    const isCurrent = () => selection.current === scope;
+    // Invalidate the initial read as soon as a write is queued.
+    scope.revision++;
+    const writes = pendingWrites.current;
+    const previous = writes.get(token) ?? Promise.resolve();
+    const pending = previous.then(async () => {
+      if (isCurrent()) setError(null);
+      try {
+        const items = await action(token);
+        if (isCurrent()) setSaved(items);
+      } catch (err) {
+        if (!isCurrent()) return;
+        setError((err as Error).message);
+        // The initial read may have been skipped or the write may have reached the server.
+        try {
+          const items = await api.wishlist(token);
+          if (isCurrent()) setSaved(items);
+        } catch {
+          // Keep the original mutation error.
+        }
+      }
+    });
+    writes.set(token, pending);
+    void pending.then(() => {
+      if (writes.get(token) === pending) writes.delete(token);
+    });
   }
 
   return (
@@ -67,7 +118,7 @@ export function App() {
         <h1>Rabbit Outfitters</h1>
         <label>
           Shopping as{" "}
-          <select value={token ?? ""} onChange={(e) => setToken(e.target.value)}>
+          <select value={token ?? ""} onChange={(e) => selectShopper(e.target.value)}>
             {shoppers.map((s) => (
               <option key={s.token} value={s.token}>
                 {s.name}
@@ -92,7 +143,7 @@ export function App() {
               <button disabled={busy || product.stock === 0} onClick={() => addToCart(product)}>
                 Add to cart
               </button>
-              <button disabled={busy} onClick={() => void updateWishlist(() => api.saveForLater(token!, product.sku))}>
+              <button disabled={busy || !token} onClick={() => updateWishlist((shopperToken) => api.saveForLater(shopperToken, product.sku))}>
                 Save for later
               </button>
             </article>
@@ -119,7 +170,7 @@ export function App() {
           items={saved}
           busy={busy}
           onAddToCart={(sku) => addToCart({ sku })}
-          onRemove={(sku) => void updateWishlist(() => api.removeSaved(token!, sku))}
+          onRemove={(sku) => updateWishlist((shopperToken) => api.removeSaved(shopperToken, sku))}
         />
         </div>
       </main>
