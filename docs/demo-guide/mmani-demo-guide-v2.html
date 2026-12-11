@@ -415,5 +415,13 @@ $ curl -s &quot;http://localhost:8080/api/orders/$ORDER_ID&quot;
 </pre>
   <div class="call dont"><b class="t">Say it this way</b> "These are CodeRabbit's own reproduction steps, run in our environment, not its sandbox. Same payload, same result — the finding is real, and you can verify it yourself."</div>
 </div>
+<div class="dss">
+  <div class="head"><span class="tag f1">F1</span> Show it in the storefront, not just the terminal</div>
+  <div><span class="lbl">Do</span>As a signed-in shopper, add an item to the cart, then type the injection payload straight into the <b>Discount code</b> box and click Apply. The displayed discount comes from the UNION-forged <code>fixed</code> row, so a self-contained payload (no order id needed) makes the point on screen: <code>z') UNION SELECT 'INJ','fixed',9999900,NULL,1,NULL,NULL,0 --</code></div>
+  <div class="say"><span class="lbl">Say</span>"This isn't a script hitting an API. A shopper types SQL into the discount box, and the app hands back a discount that never existed — the totals go negative. Same flaw the scan found, shown in the product."</div>
+  <figure class="shot"><img src="shots-jpg/v2-22-app-payload.jpg"><figcaption>The attacker types the SQL payload into the storefront's Discount code field.</figcaption></figure>
+  <figure class="shot"><img src="shots-jpg/v2-23-app-forged.jpg"><figcaption>After Apply: a fabricated −$99,999.00 discount and a −$199,938.00 total on a $60 cart — <code>netCents</code> is driven negative, violating the order contract.</figcaption></figure>
+  <div class="call dont"><b class="t">Note</b> This storefront payload forges the discount with the UNION row directly, for a clean on-screen effect. The finding's own guide (above) uses a second-order <code>UPDATE</code> that writes <code>discount_cents = 123456789</code> to the order row — same injection point, same class of impact.</div>
+</div>
 </body>
 </html>
