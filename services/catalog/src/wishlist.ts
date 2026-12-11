@@ -23,13 +23,11 @@ export function listWishlist(db: DatabaseSync, customerId: string): WishlistItem
   }));
 }
 
-/** Save a product to a shopper's wishlist. */
+/** Save a product to a shopper's wishlist if it is not already saved. */
 export function addToWishlist(db: DatabaseSync, customerId: string, sku: string): void {
-  db.prepare("INSERT INTO wishlist_items (customer_id, sku, added_at) VALUES (?, ?, ?)").run(
-    customerId,
-    sku,
-    new Date().toISOString(),
-  );
+  db.prepare(
+    "INSERT INTO wishlist_items (customer_id, sku, added_at) VALUES (?, ?, ?) ON CONFLICT (customer_id, sku) DO NOTHING",
+  ).run(customerId, sku, new Date().toISOString());
 }
 
 /** Remove a product from a shopper's wishlist. */

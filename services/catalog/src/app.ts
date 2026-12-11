@@ -44,8 +44,15 @@ export function createCatalogApp(db: DatabaseSync, auth: InternalAuthOptions) {
   }
 
   app.get("/wishlist", (req, res) => {
-    // Support pages can look up a shopper's wishlist by id.
-    const customerId = typeof req.query.customerId === "string" ? req.query.customerId : shopperId(res);
+    const customerId = req.query.customerId;
+    if (customerId === undefined) {
+      res.json(listWishlist(db, shopperId(res)));
+      return;
+    }
+    if (callerOf(res).kind !== "service") {
+      throw new HttpError(403, "Shoppers cannot specify a customerId");
+    }
+    if (typeof customerId !== "string") throw new HttpError(400, "Invalid customerId");
     res.json(listWishlist(db, customerId));
   });
 

@@ -22,11 +22,29 @@ const SEED: Array<[string, string, string, number, number]> = [
   ["STICKER-PACK", "Sticker pack", "accessories", 500, 200],
 ];
 
+function ensureWishlistUniqueness(db: DatabaseSync): void {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    if (!db.prepare("SELECT 1 FROM sqlite_schema WHERE type = 'index' AND name = 'wishlist_customer_sku'").get()) {
+      // Keep the same row that sorted first in the old wishlist.
+      db.exec(
+        "DELETE FROM wishlist_items WHERE rowid IN (SELECT rowid FROM (SELECT rowid, ROW_NUMBER() OVER (PARTITION BY customer_id, sku ORDER BY added_at DESC, rowid DESC) AS rank FROM wishlist_items) WHERE rank > 1)",
+      );
+      db.exec("CREATE UNIQUE INDEX wishlist_customer_sku ON wishlist_items (customer_id, sku)");
+    }
+    db.exec("COMMIT");
+  } catch (err) {
+    db.exec("ROLLBACK");
+    throw err;
+  }
+}
+
 /** Open the catalog database, creating and seeding it on first use. */
 export function openCatalogDb(path = process.env.CATALOG_DB ?? ":memory:"): DatabaseSync {
   const db = new DatabaseSync(path);
   db.exec(SCHEMA);
   db.exec(WISHLIST_SCHEMA);
+  ensureWishlistUniqueness(db);
   const { n } = db.prepare("SELECT COUNT(*) AS n FROM products").get() as { n: number };
   if (n === 0) {
     const insert = db.prepare(
