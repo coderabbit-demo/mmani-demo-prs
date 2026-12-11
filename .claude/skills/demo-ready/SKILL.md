@@ -7,7 +7,8 @@ description: Get the machine ready for the mmani-demo-prs SE demo (v2, current C
 
 Prepares everything for the `coderabbit-demo/mmani-demo-prs` SE demo on the **current CodeRabbit
 UI**. Source of truth for the flow and the freshness rules is
-`docs/demo-guide/mmani-demo-guide-v2.html` (Freshness check + Appendix A/B/C). Run the phases in
+`docs/demo-guide/mmani-demo-guide-v2.html` on the **`demo/guide-v2`** branch (PR #32; it is not on
+`main`) — Freshness check + Appendix A/B/C. Run the phases in
 order and report a short summary at the end.
 
 Repo path: `~/projects/mmani-demo-prs`. **Never push** `v2/discount-codes`,
