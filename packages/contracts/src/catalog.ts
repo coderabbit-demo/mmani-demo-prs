@@ -10,6 +10,14 @@ export interface Product {
   stock: number;
 }
 
+/** A product a shopper saved for later. */
+export interface WishlistItem {
+  sku: string;
+  name: string;
+  priceCents: number;
+  addedAt: string;
+}
+
 export interface ReservationLine {
   sku: string;
   quantity: number;
