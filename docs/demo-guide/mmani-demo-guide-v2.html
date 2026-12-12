@@ -76,9 +76,9 @@
 <h2>The dashboard</h2>
 <div class="stats">
   <div class="stat"><div class="n">11</div><div class="d">Jira stories · SC-50 to SC-60</div></div>
-  <div class="stat"><div class="n">12</div><div class="d">Demo PRs · #20 to #31</div></div>
+  <div class="stat"><div class="n">11</div><div class="d">Demo PRs · #20 to #29, #36</div></div>
   <div class="stat"><div class="n">3</div><div class="d">Required checks on main</div></div>
-  <div class="stat"><div class="n">9</div><div class="d">Steps in the SDLC loop</div></div>
+  <div class="stat"><div class="n">7</div><div class="d">Steps in the SDLC loop</div></div>
 </div>
 
 <!--INDEX-->
@@ -95,11 +95,11 @@
   <tr><th>Artifact</th><th>Link</th><th>Role</th></tr>
   <tr><td>Jira story</td><td><a href="https://coderabbit-demo.atlassian.net/browse/SC-50">SC-50 Discount codes at checkout</a></td><td>The task, with success criteria S1–S10</td></tr>
   <tr><td>Pull request</td><td><a href="https://github.com/coderabbit-demo/mmani-demo-prs/pull/20">mmani-demo-prs #20</a></td><td>Coding-agent delivery, branch <code>v2/discount-codes</code></td></tr>
-  <tr><td>SDLC loop PR</td><td><a href="https://github.com/coderabbit-demo/mmani-demo-prs/pull/31">mmani-demo-prs #31</a></td><td>Shopper wishlist (SC-60), Claude Code → merge</td></tr>
+  <tr><td>SDLC loop PR</td><td><a href="https://github.com/coderabbit-demo/mmani-demo-prs/pull/36">mmani-demo-prs #36</a></td><td>Shopper wishlist (SC-60), Claude Code → merge</td></tr>
   <tr><td>Consumer repo</td><td><a href="https://github.com/coderabbit-demo/mmani-demo-prs-consumer">mmani-demo-prs-consumer</a></td><td>Fulfillment and finance service broken by F2 (linked repository)</td></tr>
   <tr><td>Standards</td><td><a href="https://github.com/coderabbit-demo/coderabbit-standards/tree/main/commerce">coderabbit-standards/commerce</a></td><td>Order, discount, and data-access rules cited in findings</td></tr>
 </table>
-<p>The defects are intentional, and the wishlist flaws in Part III are seeded on purpose; say so if asked. The application is a demo store with synthetic data.</p>
+<p>The defects are intentional, and the wishlist bug in Part III is seeded on purpose; say so if asked. The application is a demo store with synthetic data.</p>
 
 <h2 class="pb">Part I — The story: a ticket becomes a branch</h2>
 
@@ -250,93 +250,79 @@ review_completed · 14 findings</pre>
   <div class="call dont"><b class="t">Don't do this</b> Don't click <b>Run this guide</b> live. In this org the run doesn't start: "This workspace has no active paid Agent add-on." Present the guide; the run result needs the add-on.</div>
 </div>
 
-<h2 class="pb">Part III — The agentic SDLC loop (PR #31)</h2>
-<p>A second feature, <a href="https://coderabbit-demo.atlassian.net/browse/SC-60">SC-60 Shopper wishlist</a>, goes from an agent's first draft to a merge. Claude Code built it with two seeded flaws, disclosed here: a shopper can read another shopper's wishlist through a <code>customerId</code> parameter (CWE-639), and saving the same product twice duplicates it.</p>
+<h2 class="pb">Part III — The agentic SDLC loop (PR #36)</h2>
+<p>A second feature, <a href="https://coderabbit-demo.atlassian.net/browse/SC-60">SC-60 Shopper wishlist</a>, goes from an agent's first draft to a merge with no human writing code or clicking merge. Claude Code built it with one seeded bug, disclosed here: saving the same product twice creates two wishlist entries (SC-60 S2). There is no seeded security issue; the Security check stays clean throughout.</p>
 
 <div class="dss">
   <div class="head"><span class="step">STEP 12</span>Claude Code writes the feature</div>
   <div class="cols">
-    <div><span class="lbl">Do</span>Show the commit <code>feat(catalog): shopper wishlist (SC-60)</code> on <code>v2/sdlc-wishlist-clean</code>: API, storefront panel, tests.</div>
-    <div class="say"><span class="lbl">Say</span>"An agent took SC-60 and wrote the whole slice: three routes, a storefront panel, tests. All 24 tests pass."</div>
-    <div><span class="lbl">See</span><code>npm run check</code> passes; the build succeeds.</div>
+    <div><span class="lbl">Do</span>Show the commit <code>feat(catalog): shopper wishlist (SC-60)</code> (<code>2024a7c</code>) on <code>v2/sdlc-wishlist-loop</code>: API, storefront panel, tests.</div>
+    <div class="say"><span class="lbl">Say</span>"An agent took SC-60 and wrote the whole slice: three routes, a storefront panel, tests. All 25 tests pass."</div>
+    <div><span class="lbl">See</span><code>npm run check</code> passes: 25 tests.</div>
   </div>
 </div>
 
 <div class="dss">
-  <div class="head"><span class="step">STEP 13</span><span class="tag f1">SECURITY</span> CLI review catches both flaws before push</div>
+  <div class="head"><span class="step">STEP 13</span>CLI review catches the bug before push</div>
   <div class="cols">
-    <div><span class="lbl">Do</span>Run <code>coderabbit review --agent --committed --base main</code>.</div>
-    <div class="say"><span class="lbl">Say</span>"Before the agent pushes, CodeRabbit reviews its work in the terminal. For this demo we push anyway, to show the gate on the PR catches it too."</div>
-    <div><span class="lbl">See</span>Major: "Restrict the <code>customerId</code> override on <code>GET /wishlist</code>" (<code>app.ts:48</code>). Minor: "Saving the same product twice creates duplicate wishlist rows" (<code>wishlist.ts:28</code>).</div>
+    <div><span class="lbl">Do</span>Run <code>coderabbit review --agent --committed --base main</code> on the agent's commit.</div>
+    <div class="say"><span class="lbl">Say</span>"Before the agent pushes, CodeRabbit reviews its work in the terminal. It finds the one real problem. For this demo we push anyway, to show the PR loop fixes it."</div>
+    <div><span class="lbl">See</span>One finding: "Make repeated saves idempotent." (<code>wishlist.ts:28</code>).</div>
   </div>
   <pre class="cmd">$ coderabbit review --agent --committed --base main
-[minor] services/catalog/src/wishlist.ts:28  Saving the same product twice creates duplicate wishlist rows.
-[major] services/catalog/src/app.ts:48  Restrict the `customerId` override on `GET /wishlist` to callers that hold a support permission.
-review_completed · 2 findings</pre>
+Found this repository in coderabbit-demo.
+[minor] services/catalog/src/wishlist.ts:28  Make repeated saves idempotent.
+review_completed · 1 finding · 10 files reviewed</pre>
 </div>
 
 <div class="dss">
-  <div class="head"><span class="step">STEP 14</span>CLI Verify tests the change in a sandbox</div>
+  <div class="head"><span class="step">STEP 14</span>The PR review: one bug, no security issues</div>
   <div class="cols">
-    <div><span class="lbl">Do</span>Run <code>coderabbit verify --committed --base main</code>.</div>
-    <div class="say"><span class="lbl">Say</span>"Same Verify engine, on local changes, before a PR exists. It runs the app in a hosted sandbox and tests the behavior."</div>
-    <div><span class="lbl">See</span>Verify failed: "Repeating the save request created a second wishlist row for the same SKU." The storefront journey passed.</div>
+    <div><span class="lbl">Do</span>Open <a href="https://github.com/coderabbit-demo/mmani-demo-prs/pull/36">PR #36</a>, the inline finding, and the checks.</div>
+    <div class="say"><span class="lbl">Say</span>"Exactly the seeded bug, nothing else. It's tied to the Jira success criterion it breaks. The Security check has nothing to report."</div>
+    <div><span class="lbl">See</span>"1 actionable comment inline · Major": <a href="https://github.com/coderabbit-demo/mmani-demo-prs/pull/36#discussion_r4896102677">"Make repeated saves idempotent"</a> at <code>wishlist.ts:28</code>, citing SC-60 S2. <code>CodeRabbit Security</code>: No Security comments.</div>
   </div>
-  <pre class="cmd">$ coderabbit verify --committed --base main
-status: failed
-  inconclusive  It protects each shopper&#x27;s wishlist from other shoppers
-  passed        It saves products for later and adds them to the cart
-  failed        It lists saved products newest first and rejects unknown products</pre>
+  <figure class="shot"><img src="shots-jpg/v2-15-pr36-finding.jpg" style="max-height:5in"><figcaption>The seeded bug: Major, Data Integrity, with the fix and the test it needs.</figcaption></figure>
 </div>
 
 <div class="dss">
-  <div class="head"><span class="step">STEP 15</span><span class="tag f1">SECURITY</span> PR findings: one bug, one security issue</div>
-  <div class="cols">
-    <div><span class="lbl">Do</span>Open <a href="https://github.com/coderabbit-demo/mmani-demo-prs/pull/31">PR #31</a>, the two inline findings, and the merge box.</div>
-    <div class="say"><span class="lbl">Say</span>"Exactly the two problems, nothing else. The security one is an IDOR, and the CodeRabbit Security check blocks the merge."</div>
-    <div><span class="lbl">See</span><a href="https://github.com/coderabbit-demo/mmani-demo-prs/pull/31#discussion_r4889820453">Major · IDOR · CWE-639 at app.ts:48</a>; <a href="https://github.com/coderabbit-demo/mmani-demo-prs/pull/31#discussion_r4889820464">"Make repeated saves idempotent" at wishlist.ts:28</a>. Merge Risk High. <code>CodeRabbit Security</code> ✗.</div>
-  </div>
-  <figure class="shot"><img src="shots-jpg/v2-15-pr31-idor.jpg" style="max-height:5.5in"><figcaption>The seeded IDOR: Major, CWE-639, Reachability External, with the exact request an attacker sends.</figcaption></figure>
-</div>
-
-<div class="dss">
-  <div class="head"><span class="step">STEP 16</span>PR Verify on the running app</div>
-  <div class="cols">
-    <div><span class="lbl">Do</span>Comment <code>@coderabbitai verify</code> (drafts and new PRs in this org need the comment), then open the Verify comment.</div>
-    <div class="say"><span class="lbl">Say</span>"Verify writes scenarios from the change and runs them. The duplicate bug reproduces."</div>
-    <div><span class="lbl">See</span>"1 bug found — Repeating a wishlist save duplicates the item." 2 passed, 1 inconclusive.</div>
-  </div>
-</div>
-
-<div class="dss">
-  <div class="head"><span class="step">STEP 17</span>Fix with AI</div>
+  <div class="head"><span class="step">STEP 15</span>AI auto-fix</div>
   <div class="cols">
     <div><span class="lbl">Do</span>Comment <code>@coderabbitai fix comments</code>.</div>
-    <div class="say"><span class="lbl">Say</span>"One command hands the findings to CodeRabbit's Coding Agent. It fixes them on the branch, with tests."</div>
-    <div><span class="lbl">See</span>A commit by <code>coderabbitai[bot]</code>: "fix(catalog): restrict wishlist access and prevent duplicate saves". Shoppers get 403 on <code>customerId</code>; a unique index stops duplicates.</div>
+    <div class="say"><span class="lbl">Say</span>"One command hands the finding to CodeRabbit's Coding Agent. It fixes it on the branch, with tests."</div>
+    <div><span class="lbl">See</span>Within seconds, "Completed: Fix CodeRabbit issues in PR #36" and a commit by <code>coderabbitai[bot]</code>: "fix(catalog): prevent duplicate wishlist entries and deduplicate existing saves" (<code>4d810b6</code>). The thread shows "Addressed in commit 4d810b6" and is resolved.</div>
   </div>
-  <figure class="shot"><img src="shots-jpg/v2-17-pr31-commits.jpg"><figcaption>Claude wrote the feature; CodeRabbit's Coding Agent wrote the fix.</figcaption></figure>
+  <figure class="shot"><img src="shots-jpg/v2-17-pr36-commits.jpg"><figcaption>Claude wrote the feature; CodeRabbit's Coding Agent wrote the fix; CodeRabbit merged it.</figcaption></figure>
 </div>
 
 <div class="dss">
-  <div class="head"><span class="step">STEP 18</span>Re-review and re-verify</div>
+  <div class="head"><span class="step">STEP 16</span>The fix is reviewed</div>
   <div class="cols">
-    <div><span class="lbl">Do</span>Comment <code>@coderabbitai review</code> and <code>@coderabbitai verify</code>.</div>
-    <div class="say"><span class="lbl">Say</span>"Now prove the fix. Verify reruns every scenario against the new commit."</div>
-    <div><span class="lbl">See</span>Verify <b>Passed · 4 of 4 scenarios</b>: shopper isolation, save and add to cart, one item on repeated save, late responses. Merge Risk drops from High to <b>Minimal</b>; one pre-merge check (Success Criteria) still asks for more tests.</div>
+    <div><span class="lbl">Do</span>Wait for the automatic review of <code>4d810b6</code> to finish (about 4 minutes) before going on.</div>
+    <div class="say"><span class="lbl">Say</span>"The fix gets the same review as the feature. No new findings."</div>
+    <div><span class="lbl">See</span>No new inline findings; <code>CodeRabbit</code>, <code>CodeRabbit Security</code>, and <code>check</code> all green; Merge Risk <b>Minimal</b>. Two pre-merge checks (Jira Work Item, Success Criteria) still ask for more tests and scope notes; they don't block the merge.</div>
   </div>
-  <figure class="shot"><img src="shots-jpg/v2-18-pr31-after-fix.jpg" style="max-height:6in"><figcaption>After the fix: Verify passed 4/4 and Merge Risk dropped from High to Minimal.</figcaption></figure>
+  <div class="call dont"><b class="t">Don't do this</b> Don't start Verify while the review of the fix is still running. Run them one after the other.</div>
 </div>
 
 <div class="dss">
-  <div class="head"><span class="step">STEP 19</span>Checks gate the merge, and an automation merges it</div>
+  <div class="head"><span class="step">STEP 17</span>Verify proves the fix on the running app</div>
   <div class="cols">
-    <div><span class="lbl">Do</span>Show the ruleset on <code>main</code> (required: <code>CodeRabbit</code>, <code>CodeRabbit Security</code>, <code>check</code>) and the PR Automation <i>SDLC loop: merge sdlc-loop PRs when checks pass</i>. Add the label <code>sdlc-loop</code> to PR #31.</div>
+    <div><span class="lbl">Do</span>Comment <code>@coderabbitai verify</code> (new PRs in this org need the comment), then open the Verify comment.</div>
+    <div class="say"><span class="lbl">Say</span>"Verify writes scenarios from the change and runs them against the app in a sandbox, including the storefront in a real browser."</div>
+    <div><span class="lbl">See</span><b>CodeRabbit Verify · Passed · 5 of 5 scenarios</b> (about 11 minutes): shopper isolation, save for later and add to cart, one entry per product, a delayed shopper switch, and upgrading old duplicates. Two have a <i>Watch recording</i> link.</div>
+  </div>
+  <figure class="shot"><img src="shots-jpg/v2-18-pr36-verify.jpg" style="max-height:6in"><figcaption>After the fix: Verify passed 5/5 on 4d810b6.</figcaption></figure>
+</div>
+
+<div class="dss">
+  <div class="head"><span class="step">STEP 18</span>Checks gate the merge, and an automation merges it</div>
+  <div class="cols">
+    <div><span class="lbl">Do</span>Show the ruleset on <code>main</code> (required: <code>CodeRabbit</code>, <code>CodeRabbit Security</code>, <code>check</code>) and the PR Automation <i>SDLC loop: merge sdlc-loop PRs when checks pass</i>. Add the label <code>sdlc-loop</code> to PR #36.</div>
     <div class="say"><span class="lbl">Say</span>"Nobody clicks merge. The label opts the PR in; GitHub's required checks are the gate; CodeRabbit merges when every check is green."</div>
-    <div><span class="lbl">See</span>The automation merges PR #31 with a squash merge once the checks pass.</div>
+    <div><span class="lbl">See</span>About 3 minutes later: "coderabbitai[bot] merged 2 commits into main", a squash merge (<code>550d0c4</code>).</div>
   </div>
-  <div class="call dont"><b class="t">Known issue (December 11)</b> After Fix with AI, the <code>CodeRabbit Security</code> check did not clear on PR #31: "1 blocking Security comment, Verified fixed 0", even after <code>@coderabbitai review</code> and <code>@coderabbitai full review</code>, while Verify passed 4/4. Reported in #security-agent-feedback. Until it's fixed, don't show this step live. On PR #30, a reply in the finding's thread asking CodeRabbit to verify the fix resolved the thread, but the Security check was not seen to clear before that PR was closed.</div>
-  <div class="pending">Screenshot: merged PR #31 (after the blocker clears).</div>
+  <div class="call"><b class="t">Order matters</b> Add the label only after the fix is in. The CodeRabbit check passes even while a functional finding is open, so a label added earlier merges the bug.</div>
 </div>
 
 <h2 class="pb">Part IV — Reference</h2>
