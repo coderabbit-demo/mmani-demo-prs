@@ -1,14 +1,18 @@
-import { useEffect, useState } from "react";
-import type { Product } from "../../packages/contracts/src/catalog.ts";
+import { useEffect, useRef, useState } from "react";
+import type { Product, WishlistItem } from "../../packages/contracts/src/catalog.ts";
 import type { Order } from "../../packages/contracts/src/orders.ts";
 import { api, formatCents, type Shopper } from "./api.ts";
 import { Cart } from "./Cart.tsx";
+import { Wishlist } from "./Wishlist.tsx";
 
 export function App() {
   const [shoppers, setShoppers] = useState<Shopper[]>([]);
   const [token, setToken] = useState<string | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [order, setOrder] = useState<Order | null>(null);
+  const [saved, setSaved] = useState<WishlistItem[]>([]);
+  const tokenRef = useRef<string | null>(null);
+  const wishlistLoads = useRef(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,7 +26,11 @@ export function App() {
   useEffect(() => {
     if (!token) return;
     setOrder(null);
+    tokenRef.current = token;
+    setSaved([]);
+    setError(null);
     api.products(token).then(setProducts, (err) => setError(String(err.message)));
+    loadWishlist(token);
   }, [token]);
 
   async function run(action: () => Promise<Order>) {
@@ -44,9 +52,33 @@ export function App() {
     return created.id;
   }
 
-  function addToCart(product: Product) {
+  function addToCart(product: Pick<Product, "sku">) {
     const current = order?.status === "cart" ? order.lines.find((l) => l.sku === product.sku) : undefined;
     void run(async () => api.setLine(token!, await cartId(), product.sku, (current?.quantity ?? 0) + 1));
+  }
+
+  /** Load the shopper's wishlist; only the latest load for the current shopper is shown. */
+  function loadWishlist(forToken: string) {
+    const load = ++wishlistLoads.current;
+    const current = () => wishlistLoads.current === load && tokenRef.current === forToken;
+    api.wishlist(forToken).then(
+      (items) => current() && setSaved(items),
+      (err) => current() && setError(String(err.message)),
+    );
+  }
+
+  async function updateWishlist(action: () => Promise<unknown>) {
+    const forToken = token!;
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+    } catch (err) {
+      if (tokenRef.current === forToken) setError((err as Error).message);
+    } finally {
+      setBusy(false);
+      if (tokenRef.current === forToken) loadWishlist(forToken);
+    }
   }
 
   return (
@@ -55,7 +87,7 @@ export function App() {
         <h1>Rabbit Outfitters</h1>
         <label>
           Shopping as{" "}
-          <select value={token ?? ""} onChange={(e) => setToken(e.target.value)}>
+          <select value={token ?? ""} onChange={(e) => { setSaved([]); setToken(e.target.value); }}>
             {shoppers.map((s) => (
               <option key={s.token} value={s.token}>
                 {s.name}
@@ -80,6 +112,9 @@ export function App() {
               <button disabled={busy || product.stock === 0} onClick={() => addToCart(product)}>
                 Add to cart
               </button>
+              <button disabled={busy} onClick={() => void updateWishlist(() => api.saveForLater(token!, product.sku))}>
+                Save for later
+              </button>
             </article>
           ))}
         </section>
@@ -98,6 +133,12 @@ export function App() {
               return placed;
             })
           }
+        />
+        <Wishlist
+          items={saved}
+          busy={busy}
+          onAddToCart={(sku) => addToCart({ sku })}
+          onRemove={(sku) => void updateWishlist(() => api.removeSaved(token!, sku))}
         />
       </main>
     </div>

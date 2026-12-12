@@ -51,6 +51,7 @@ export async function startStack() {
 
   return {
     catalogDb,
+    catalogUrl: catalog.url,
     ordersDb,
     ordersUrl: orders.url,
     serviceToken: auth.serviceToken,
