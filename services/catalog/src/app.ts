@@ -7,8 +7,13 @@ import {
   requireQuantity,
   requireSku,
 } from "../../../packages/service-kit/src/http.ts";
-import { internalAuth, type InternalAuthOptions } from "../../../packages/service-kit/src/internalAuth.ts";
+import {
+  callerOf,
+  internalAuth,
+  type InternalAuthOptions,
+} from "../../../packages/service-kit/src/internalAuth.ts";
 import { getProduct, listProducts, reserveStock } from "./products.ts";
+import { addToWishlist, listWishlist, removeFromWishlist } from "./wishlist.ts";
 
 export function createCatalogApp(db: DatabaseSync, auth: InternalAuthOptions) {
   const app = express();
@@ -29,6 +34,31 @@ export function createCatalogApp(db: DatabaseSync, auth: InternalAuthOptions) {
     const product = getProduct(db, requireSku(req.params.sku));
     if (!product) throw new HttpError(404, "Product not found");
     res.json(product);
+  });
+
+  /** The shopper making the request; wishlists are per shopper. */
+  function shopperId(res: express.Response): string {
+    const caller = callerOf(res);
+    if (caller.kind !== "customer") throw new HttpError(403, "Wishlists belong to shoppers");
+    return caller.customerId;
+  }
+
+  // The wishlist is always the caller's own. No query parameter can select another
+  // shopper (SC-60 S1), so there is no user-controlled key to authorize.
+  app.get("/wishlist", (_req, res) => {
+    res.json(listWishlist(db, shopperId(res)));
+  });
+
+  app.put("/wishlist/:sku", (req, res) => {
+    const sku = requireSku(req.params.sku);
+    if (!getProduct(db, sku)) throw new HttpError(404, "Product not found");
+    addToWishlist(db, shopperId(res), sku);
+    res.json(listWishlist(db, shopperId(res)));
+  });
+
+  app.delete("/wishlist/:sku", (req, res) => {
+    removeFromWishlist(db, shopperId(res), requireSku(req.params.sku));
+    res.json(listWishlist(db, shopperId(res)));
   });
 
   app.post("/reservations", (req, res) => {

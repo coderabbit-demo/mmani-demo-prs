@@ -10,6 +10,9 @@ const SCHEMA = `
   );
 `;
 
+const WISHLIST_SCHEMA =
+  "CREATE TABLE IF NOT EXISTS wishlist_items (customer_id TEXT NOT NULL, sku TEXT NOT NULL REFERENCES products (sku), added_at TEXT NOT NULL)";
+
 const SEED: Array<[string, string, string, number, number]> = [
   ["TSHIRT-BLK-M", "Logo tee, black (M)", "apparel", 2500, 40],
   ["TSHIRT-WHT-M", "Logo tee, white (M)", "apparel", 2500, 25],
@@ -23,6 +26,7 @@ const SEED: Array<[string, string, string, number, number]> = [
 export function openCatalogDb(path = process.env.CATALOG_DB ?? ":memory:"): DatabaseSync {
   const db = new DatabaseSync(path);
   db.exec(SCHEMA);
+  db.exec(WISHLIST_SCHEMA);
   const { n } = db.prepare("SELECT COUNT(*) AS n FROM products").get() as { n: number };
   if (n === 0) {
     const insert = db.prepare(

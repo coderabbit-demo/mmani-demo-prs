@@ -1,4 +1,4 @@
-import type { Product } from "../../packages/contracts/src/catalog.ts";
+import type { Product, WishlistItem } from "../../packages/contracts/src/catalog.ts";
 import type { Order } from "../../packages/contracts/src/orders.ts";
 
 export interface Shopper {
@@ -24,6 +24,11 @@ async function request<T>(token: string | null, path: string, init: RequestInit 
 export const api = {
   shoppers: () => request<Shopper[]>(null, "/shoppers"),
   products: (token: string) => request<Product[]>(token, "/products"),
+  wishlist: (token: string) => request<WishlistItem[]>(token, "/wishlist"),
+  saveForLater: (token: string, sku: string) =>
+    request<WishlistItem[]>(token, `/wishlist/${sku}`, { method: "PUT" }),
+  removeSaved: (token: string, sku: string) =>
+    request<WishlistItem[]>(token, `/wishlist/${sku}`, { method: "DELETE" }),
   createOrder: (token: string) => request<Order>(token, "/orders", { method: "POST" }),
   setLine: (token: string, orderId: string, sku: string, quantity: number) =>
     request<Order>(token, `/orders/${orderId}/lines/${sku}`, {
