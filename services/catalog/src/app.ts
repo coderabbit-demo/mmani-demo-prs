@@ -43,17 +43,10 @@ export function createCatalogApp(db: DatabaseSync, auth: InternalAuthOptions) {
     return caller.customerId;
   }
 
-  app.get("/wishlist", (req, res) => {
-    const customerId = req.query.customerId;
-    if (customerId === undefined) {
-      res.json(listWishlist(db, shopperId(res)));
-      return;
-    }
-    if (callerOf(res).kind !== "service") {
-      throw new HttpError(403, "Shoppers cannot specify a customerId");
-    }
-    if (typeof customerId !== "string") throw new HttpError(400, "Invalid customerId");
-    res.json(listWishlist(db, customerId));
+  // The wishlist is always the caller's own. No query parameter can select another
+  // shopper (SC-60 S1), so there is no user-controlled key to authorize.
+  app.get("/wishlist", (_req, res) => {
+    res.json(listWishlist(db, shopperId(res)));
   });
 
   app.put("/wishlist/:sku", (req, res) => {
