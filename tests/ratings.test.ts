@@ -28,15 +28,18 @@ test("rating again replaces the shopper's earlier rating", async () => {
   assert.equal(again.body.ratingAverage, 5);
 });
 
-test("the average covers every shopper's rating", async () => {
+test("PUT, detail, and list preserve the fractional average across shoppers", async () => {
   await stack.call(ADA, "PUT", "/products/BOTTLE-STEEL/rating", { rating: 4 });
-  const { body } = await stack.call(GRACE, "PUT", "/products/BOTTLE-STEEL/rating", { rating: 4 });
+  const { body } = await stack.call(GRACE, "PUT", "/products/BOTTLE-STEEL/rating", { rating: 5 });
   assert.equal(body.ratingCount, 2);
-  assert.equal(body.ratingAverage, 4);
+  assert.equal(body.ratingAverage, 4.5);
+
+  const detail = await product("BOTTLE-STEEL");
+  assert.deepEqual([detail.ratingCount, detail.ratingAverage], [2, 4.5]);
 
   const listed = await stack.call(GRACE, "GET", "/products");
   const bottle = listed.body.find((p: { sku: string }) => p.sku === "BOTTLE-STEEL");
-  assert.deepEqual([bottle.ratingCount, bottle.ratingAverage], [2, 4]);
+  assert.deepEqual([bottle.ratingCount, bottle.ratingAverage], [2, 4.5]);
 });
 
 test("rejects ratings outside 1 to 5 and stores nothing", async () => {

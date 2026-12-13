@@ -178,7 +178,8 @@ export function App() {
           onCheckout={() =>
             void run(async () => {
               const placed = await api.checkout(token!, order!.id);
-              loadProducts(token!);
+              const currentToken = tokenRef.current;
+              if (currentToken) loadProducts(currentToken);
               return placed;
             })
           }

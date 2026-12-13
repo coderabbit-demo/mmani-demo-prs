@@ -18,7 +18,7 @@ const RATINGS_SCHEMA =
 
 // Recreated on every open so a changed definition always takes effect.
 const RATING_SUMMARY_VIEW =
-  "CREATE VIEW product_rating_summary AS SELECT sku, COUNT(*) AS rating_count, ROUND(SUM(rating) / COUNT(*), 1) AS rating_average FROM product_ratings GROUP BY sku";
+  "CREATE VIEW product_rating_summary AS SELECT sku, COUNT(*) AS rating_count, ROUND(AVG(rating), 1) AS rating_average FROM product_ratings GROUP BY sku";
 
 function migrateWishlist(db: DatabaseSync): void {
   db.exec("BEGIN IMMEDIATE");
