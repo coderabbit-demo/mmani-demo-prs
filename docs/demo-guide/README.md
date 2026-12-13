@@ -13,7 +13,7 @@ Change Stack, QA Agent, Deep Scan, and QA user journeys. A copy lives in Drive a
 | `shots/` | Original light-mode captures (October 28, 2026). |
 | `shots-jpg/` | Compressed copies referenced by the HTML. |
 | `mmani-demo-guide.pdf` | Built output. |
-| `mmani-demo-guide-v2.html` / `.pdf` | The v2 runbook for the current CodeRabbit UI (PR #20 and the SDLC loop on PR #36). |
+| `mmani-demo-guide-v2.html` / `.pdf` | The v2 runbook for the current CodeRabbit UI (PR #20, the SDLC Loop on PR #39, and the alternative loop on PR #36 in Appendix D). |
 
 ## Rebuild the PDF
 
