@@ -15,6 +15,8 @@ Change Stack, QA Agent, Deep Scan, and QA user journeys. A copy lives in Drive a
 | `mmani-demo-guide.pdf` | Built output. |
 | `mmani-demo-guide-v2.html` / `.pdf` | The v2 runbook for the current CodeRabbit UI (PR #20 and the SDLC loop on PR #36). |
 
+Part III (Steps 31–41) is the 42-minute Verify, backend, regression and approvals session, added November 19, 2026. Its screenshots (`46-`–`49-`) were captured in light mode on November 19, 2026.
+
 ## Rebuild the PDF
 
 ```bash
