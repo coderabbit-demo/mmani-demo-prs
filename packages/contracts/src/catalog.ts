@@ -8,6 +8,10 @@ export interface Product {
   category: Category;
   priceCents: number;
   stock: number;
+  /** How many shoppers rated the product (SC-61). */
+  ratingCount: number;
+  /** Mean rating rounded to one decimal place, or null when nobody has rated it. */
+  ratingAverage: number | null;
 }
 
 /** A product a shopper saved for later. */

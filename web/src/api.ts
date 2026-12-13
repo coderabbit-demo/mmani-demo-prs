@@ -24,6 +24,11 @@ async function request<T>(token: string | null, path: string, init: RequestInit 
 export const api = {
   shoppers: () => request<Shopper[]>(null, "/shoppers"),
   products: (token: string) => request<Product[]>(token, "/products"),
+  rate: (token: string, sku: string, rating: number) =>
+    request<Product>(token, `/products/${sku}/rating`, {
+      method: "PUT",
+      body: JSON.stringify({ rating }),
+    }),
   wishlist: (token: string) => request<WishlistItem[]>(token, "/wishlist"),
   saveForLater: (token: string, sku: string) =>
     request<WishlistItem[]>(token, `/wishlist/${sku}`, { method: "PUT" }),

@@ -5,6 +5,7 @@ import {
   HttpError,
   errorHandler,
   requireQuantity,
+  requireRating,
   requireSku,
 } from "../../../packages/service-kit/src/http.ts";
 import {
@@ -13,6 +14,7 @@ import {
   type InternalAuthOptions,
 } from "../../../packages/service-kit/src/internalAuth.ts";
 import { getProduct, listProducts, reserveStock } from "./products.ts";
+import { rateProduct } from "./ratings.ts";
 import { addToWishlist, listWishlist, removeFromWishlist } from "./wishlist.ts";
 
 export function createCatalogApp(db: DatabaseSync, auth: InternalAuthOptions) {
@@ -36,12 +38,21 @@ export function createCatalogApp(db: DatabaseSync, auth: InternalAuthOptions) {
     res.json(product);
   });
 
-  /** The shopper making the request; wishlists are per shopper. */
+  /** The shopper making the request; wishlists and ratings are per shopper. */
   function shopperId(res: express.Response): string {
     const caller = callerOf(res);
-    if (caller.kind !== "customer") throw new HttpError(403, "Wishlists belong to shoppers");
+    if (caller.kind !== "customer") throw new HttpError(403, "Only shoppers can do this");
     return caller.customerId;
   }
+
+  // A shopper rates as themselves; the rating is keyed to the caller, never to the body.
+  app.put("/products/:sku/rating", (req, res) => {
+    const sku = requireSku(req.params.sku);
+    const rating = requireRating(req.body?.rating);
+    if (!getProduct(db, sku)) throw new HttpError(404, "Product not found");
+    rateProduct(db, shopperId(res), sku, rating);
+    res.json(getProduct(db, sku));
+  });
 
   // The wishlist is always the caller's own. No query parameter can select another
   // shopper (SC-60 S1), so there is no user-controlled key to authorize.

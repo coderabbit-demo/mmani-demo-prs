@@ -13,6 +13,13 @@ const SCHEMA = `
 const WISHLIST_SCHEMA =
   "CREATE TABLE IF NOT EXISTS wishlist_items (customer_id TEXT NOT NULL, sku TEXT NOT NULL REFERENCES products (sku), added_at TEXT NOT NULL)";
 
+const RATINGS_SCHEMA =
+  "CREATE TABLE IF NOT EXISTS product_ratings (customer_id TEXT NOT NULL, sku TEXT NOT NULL REFERENCES products (sku), rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5), rated_at TEXT NOT NULL, PRIMARY KEY (customer_id, sku))";
+
+// Recreated on every open so a changed definition always takes effect.
+const RATING_SUMMARY_VIEW =
+  "CREATE VIEW product_rating_summary AS SELECT sku, COUNT(*) AS rating_count, ROUND(AVG(rating), 1) AS rating_average FROM product_ratings GROUP BY sku";
+
 function migrateWishlist(db: DatabaseSync): void {
   db.exec("BEGIN IMMEDIATE");
   try {
@@ -47,6 +54,9 @@ export function openCatalogDb(path = process.env.CATALOG_DB ?? ":memory:"): Data
   db.exec(SCHEMA);
   db.exec(WISHLIST_SCHEMA);
   migrateWishlist(db);
+  db.exec(RATINGS_SCHEMA);
+  db.exec("DROP VIEW IF EXISTS product_rating_summary");
+  db.exec(RATING_SUMMARY_VIEW);
   const { n } = db.prepare("SELECT COUNT(*) AS n FROM products").get() as { n: number };
   if (n === 0) {
     const insert = db.prepare(

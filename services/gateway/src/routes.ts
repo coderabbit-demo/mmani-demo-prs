@@ -16,6 +16,7 @@ export interface Route {
 export const ROUTES: Route[] = [
   { method: "GET", path: "/products", upstream: "catalog", target: "/products" },
   { method: "GET", path: "/products/:sku", upstream: "catalog", target: "/products/:sku" },
+  { method: "PUT", path: "/products/:sku/rating", upstream: "catalog", target: "/products/:sku/rating" },
   { method: "GET", path: "/wishlist", upstream: "catalog", target: "/wishlist" },
   { method: "PUT", path: "/wishlist/:sku", upstream: "catalog", target: "/wishlist/:sku" },
   { method: "DELETE", path: "/wishlist/:sku", upstream: "catalog", target: "/wishlist/:sku" },

@@ -28,6 +28,7 @@ main { display: grid; grid-template-columns: 1fr 340px; gap: 24px; margin-top: 2
 .product, .cart { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
 .product h3 { margin: 0 0 4px; font-size: 1rem; }
 .price { font-weight: 600; margin: 8px 0 4px; }
+.rating { margin: 4px 0; font-size: 0.875rem; }
 .muted { color: var(--muted); margin: 0; font-size: 0.875rem; }
 button { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; margin-top: 8px; }
 button:disabled { opacity: 0.5; cursor: default; }
