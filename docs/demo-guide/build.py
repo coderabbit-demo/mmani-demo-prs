@@ -14,17 +14,19 @@ def stage(m):
     return f'<{tag}{attrs} id="{sid}">{text}</{tag}>'
 
 def step(m):
-    num, rest = m.group(1), m.group(2)
+    # Numbered steps ("STEP 12") and appendix steps ("D1") both get an anchor and index line.
+    num = m.group(1) or m.group(2)
+    badge, rest = m.group(0)[m.group(0).index('step">') + 6:m.group(0).index("</span>")], m.group(3)
     plain = re.sub(r"<[^>]+>", " ", rest)
     plain = re.sub(r"\s+", " ", plain).strip()
     entries.append((4, f"step-{num}", f"Step {num} · {plain}"))
-    return (f'<div class="head" id="step-{num}"><span class="step">STEP {num}</span>{rest}'
+    return (f'<div class="head" id="step-{num}"><span class="step">{badge}</span>{rest}'
             f'<a class="up" href="#index">↑ Index</a></div>')
 
 # Only Part / Stage headings after the index placeholder.
 head, tail = src.split("<!--INDEX-->", 1)
 HEAD_RE = r'<(h2|h3)([^>]*)>((?:Part|Stage|Appendix)[^<]*(?:<code>[^<]*</code>[^<]*)*)</h[23]>'
-STEP_RE = r'<div class="head"><span class="step">STEP (\d+)</span>(.*?)</div>'
+STEP_RE = r'<div class="head"><span class="step">(?:STEP (\d+)|(D\d+))</span>(.*?)</div>'
 def either(m):
     if m.group("h"):
         return stage(re.match(HEAD_RE, m.group(0)))
