@@ -8,6 +8,8 @@ interface ProductRow {
   category: Category;
   price_cents: number;
   stock: number;
+  rating_count: number | null;
+  rating_average: number | null;
 }
 
 function toProduct(row: ProductRow): Product {
@@ -17,8 +19,18 @@ function toProduct(row: ProductRow): Product {
     category: row.category,
     priceCents: row.price_cents,
     stock: row.stock,
+    ratingCount: row.rating_count ?? 0,
+    ratingAverage: row.rating_average ?? null,
   };
 }
+
+// Each product joined to its rating summary (see product_rating_summary in db.ts).
+const SELECT_ALL_PRODUCTS =
+  "SELECT p.*, r.rating_count, r.rating_average FROM products p LEFT JOIN product_rating_summary r ON r.sku = p.sku ORDER BY p.name";
+const SELECT_PRODUCTS_IN_CATEGORY =
+  "SELECT p.*, r.rating_count, r.rating_average FROM products p LEFT JOIN product_rating_summary r ON r.sku = p.sku WHERE p.category = ? ORDER BY p.name";
+const SELECT_PRODUCT =
+  "SELECT p.*, r.rating_count, r.rating_average FROM products p LEFT JOIN product_rating_summary r ON r.sku = p.sku WHERE p.sku = ?";
 
 const CATEGORIES = new Set<string>(["apparel", "drinkware", "accessories"]);
 
@@ -28,13 +40,14 @@ export function listProducts(db: DatabaseSync, category?: string): Product[] {
     throw new HttpError(400, "Unknown category");
   }
   const rows = category
-    ? db.prepare("SELECT * FROM products WHERE category = ? ORDER BY name").all(category)
-    : db.prepare("SELECT * FROM products ORDER BY name").all();
+    ? db.prepare(SELECT_PRODUCTS_IN_CATEGORY).all(category)
+    : db.prepare(SELECT_ALL_PRODUCTS).all();
   return (rows as unknown as ProductRow[]).map(toProduct);
 }
 
+/** One product with its rating summary, or undefined for an unknown SKU. */
 export function getProduct(db: DatabaseSync, sku: string): Product | undefined {
-  const row = db.prepare("SELECT * FROM products WHERE sku = ?").get(sku);
+  const row = db.prepare(SELECT_PRODUCT).get(sku);
   return row ? toProduct(row as unknown as ProductRow) : undefined;
 }
 

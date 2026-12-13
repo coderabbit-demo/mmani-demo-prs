@@ -38,6 +38,14 @@ export function requireSku(value: unknown): string {
   return value;
 }
 
+/** A product rating: a whole number of stars from 1 to 5. */
+export function requireRating(value: unknown): number {
+  if (!Number.isInteger(value) || (value as number) < 1 || (value as number) > 5) {
+    throw new HttpError(400, "Rating must be a whole number from 1 to 5");
+  }
+  return value as number;
+}
+
 export function requireQuantity(value: unknown): number {
   if (!Number.isInteger(value) || (value as number) < 1 || (value as number) > 99) {
     throw new HttpError(400, "Quantity must be an integer between 1 and 99");

@@ -13,6 +13,7 @@ export function App() {
   const [saved, setSaved] = useState<WishlistItem[]>([]);
   const tokenRef = useRef<string | null>(null);
   const wishlistLoads = useRef(0);
+  const productLoads = useRef(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,7 +30,7 @@ export function App() {
     tokenRef.current = token;
     setSaved([]);
     setError(null);
-    api.products(token).then(setProducts, (err) => setError(String(err.message)));
+    loadProducts(token);
     loadWishlist(token);
   }, [token]);
 
@@ -57,6 +58,16 @@ export function App() {
     void run(async () => api.setLine(token!, await cartId(), product.sku, (current?.quantity ?? 0) + 1));
   }
 
+  /** Load the catalog; only the latest load for the current shopper is shown. */
+  function loadProducts(forToken: string) {
+    const load = ++productLoads.current;
+    const current = () => productLoads.current === load && tokenRef.current === forToken;
+    api.products(forToken).then(
+      (list) => current() && setProducts(list),
+      (err) => current() && setError(String(err.message)),
+    );
+  }
+
   /** Load the shopper's wishlist; only the latest load for the current shopper is shown. */
   function loadWishlist(forToken: string) {
     const load = ++wishlistLoads.current;
@@ -65,6 +76,24 @@ export function App() {
       (items) => current() && setSaved(items),
       (err) => current() && setError(String(err.message)),
     );
+  }
+
+  async function rate(sku: string, rating: number) {
+    const forToken = token!;
+    setBusy(true);
+    setError(null);
+    try {
+      const rated = await api.rate(forToken, sku, rating);
+      if (tokenRef.current === forToken) {
+        // Show the new rating now, and supersede any catalog load that started before it.
+        setProducts((list) => list.map((p) => (p.sku === rated.sku ? rated : p)));
+        loadProducts(forToken);
+      }
+    } catch (err) {
+      if (tokenRef.current === forToken) setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function updateWishlist(action: () => Promise<unknown>) {
@@ -109,6 +138,26 @@ export function App() {
               <p className="muted">{product.category}</p>
               <p className="price">{formatCents(product.priceCents)}</p>
               <p className="muted">{product.stock} in stock</p>
+              <p className="rating">
+                {product.ratingAverage === null
+                  ? "No ratings yet"
+                  : `★ ${product.ratingAverage.toFixed(1)} (${product.ratingCount})`}
+              </p>
+              <label className="muted">
+                Rate{" "}
+                <select
+                  value=""
+                  disabled={busy}
+                  onChange={(e) => e.target.value && void rate(product.sku, Number(e.target.value))}
+                >
+                  <option value="">–</option>
+                  {[1, 2, 3, 4, 5].map((stars) => (
+                    <option key={stars} value={stars}>
+                      {"★".repeat(stars)}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <button disabled={busy || product.stock === 0} onClick={() => addToCart(product)}>
                 Add to cart
               </button>
@@ -129,7 +178,7 @@ export function App() {
           onCheckout={() =>
             void run(async () => {
               const placed = await api.checkout(token!, order!.id);
-              setProducts(await api.products(token!));
+              loadProducts(token!);
               return placed;
             })
           }
